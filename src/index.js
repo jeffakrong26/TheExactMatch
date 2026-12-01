@@ -910,7 +910,7 @@ VIEWS.push({
   path: '/advice/how-to-negotiate-car-price',
   page: 'advice-negotiate',
   file: '/pages/advice/how-to-negotiate-car-price.html',
-  lastmod: '2026-11-18',
+  lastmod: '2026-12-02',
   title: 'How to Negotiate Car Price: The Complete Guide + Script | The Exact Match',
   description:
     'How to negotiate car price: the complete guide with email scripts, dealer tactics exposed, and a real deal breakdown: a $150,000 budget negotiated to a $137,000 car. From a dealership insider.',
@@ -923,7 +923,7 @@ VIEWS.push({
         author: { '@type': 'Person', name: 'Jeff Akrong', url: `${ORIGIN}/about` },
         publisher: { '@type': 'Organization', name: 'The Exact Match', url: ORIGIN },
         datePublished: '2026-07-31',
-        dateModified: '2026-09-30',
+        dateModified: '2026-12-02',
         mainEntityOfPage: `${ORIGIN}/advice/how-to-negotiate-car-price`,
       },
       {
@@ -941,7 +941,7 @@ VIEWS.push({
             name: 'Should I tell the dealer my budget?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: "Not as a monthly payment — that number is exactly what lets a dealer stretch your loan term to hit it while the total cost climbs. If you share anything, share it as an out-the-door price ceiling. Even then, you're under no obligation to volunteer it before you've heard their number first.",
+              text: "Not as a monthly payment, that number is exactly what lets a dealer stretch your loan term to hit it while the total cost climbs. If you share anything, share it as an out-the-door price ceiling. Even then, you're under no obligation to volunteer it before you've heard their number first.",
             },
           },
           {
@@ -957,7 +957,7 @@ VIEWS.push({
             name: "How much can you realistically negotiate off a car's price?",
             acceptedAnswer: {
               '@type': 'Answer',
-              text: "It varies more than most people expect — by model, by season, and by how long that specific car has sat on the lot. A popular new model in high demand may have very little room. An aged-inventory unit near the end of the model year, or a used car that's been sitting for months, can have a great deal more. There's no honest universal percentage; the car's own sales history is the real answer.",
+              text: "It varies more than most people expect, by model, by season, and by how long that specific car has sat on the lot. A popular new model in high demand may have very little room. An aged-inventory unit near the end of the model year, or a used car that's been sitting for months, can have a great deal more. There's no honest universal percentage; the car's own sales history is the real answer.",
             },
           },
           {
@@ -966,6 +966,22 @@ VIEWS.push({
             acceptedAnswer: {
               '@type': 'Answer',
               text: 'Separately, always. Agree on what you\'re paying for the car you\'re buying first. Only after that number is settled should the trade-in become its own conversation. Combining them gives the dealer two numbers to move against each other instead of one you can hold them to.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'Can you negotiate a car lease?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Yes. Negotiate the capitalized cost, which is the selling price, and the money factor, which is the interest rate. The residual value is set by the lender and cannot be negotiated. Get the full lease worksheet before you sign, and judge the deal on the capitalized cost, not the monthly payment.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'How much can you negotiate off a used car?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'It depends on the car, not on a percentage. A used car that has sat for months, or one with inspection findings you can price, has far more room than a fresh listing in high demand. The comparable listings and the inspection report set the number. There is no honest universal discount.',
             },
           },
         ],
