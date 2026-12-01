@@ -4536,6 +4536,21 @@ async function submitContactMessage(request, env) {
     `INSERT INTO contact_messages (first_name, last_name, email, phone, topic, message) VALUES (?, ?, ?, ?, ?, ?)`
   ).bind(first_name, last_name, email, phone, topic, message).run();
 
+  // Notify the admin inbox the moment a message lands — contact messages
+  // used to sit silently in D1 until someone opened the portal.
+  await sendBrevoEmail(env, {
+    to: 'theexactmatch@gmail.com',
+    subject: `New website message from ${first_name} ${last_name}`,
+    html: brandedEmailHtml(`
+      <p><strong>From:</strong> ${escapeHtml(first_name)} ${escapeHtml(last_name)} &lt;${escapeHtml(email)}&gt;</p>
+      ${phone ? `<p><strong>Phone:</strong> ${escapeHtml(phone)}</p>` : ''}
+      ${topic ? `<p><strong>Topic:</strong> ${escapeHtml(topic)}</p>` : ''}
+      <p><strong>Message:</strong></p>
+      <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>
+      <p><a href="https://theexactmatch.com/Dealerportal.html">Open the dealer portal</a> to reply or mark it read.</p>
+    `),
+  });
+
   return json({ success: true });
 }
 
