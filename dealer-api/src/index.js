@@ -10035,6 +10035,19 @@ async function publicSubmitDealReview(request, env, params, dealer, token, ctx) 
     VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
   `).bind(source, name, email, phone, state, optIn, JSON.stringify(deal), photoKey).first();
 
+  // Notify the admin inbox the moment a review lands. Deal reviews used to
+  // sit silently at the bottom of the portal until someone scrolled to them.
+  await sendBrevoEmail(env, {
+    to: 'theexactmatch@gmail.com',
+    subject: `New Deal Review from ${name} - ${vehicleLabel(deal.car)}`,
+    html: brandedEmailHtml(`
+      <p><strong>From:</strong> ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt; - ${escapeHtml(phone)} - ${escapeHtml(state)}</p>
+      <p><strong>Source:</strong> ${source === 'photo' ? "Buyer's order photo" : 'Manual form'}</p>
+      <p><strong>Deal:</strong><br>${dealSummaryLines(deal).map((l) => escapeHtml(l)).join('<br>')}</p>
+      <p><a href="https://theexactmatch.com/Dealerportal.html">Open the dealer portal</a> to review the draft.</p>
+    `),
+  });
+
   await enqueueJob(env, { type: 'deal_review_draft', leadId: row.id });
   // Opt-in only — never added to the list on a plain submission.
   if (optIn) ctx.waitUntil(addDealReviewToNewsletter(env, row.id, email, name).catch(err => console.error('[deal-review] newsletter add failed', err)));
