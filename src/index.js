@@ -1679,7 +1679,9 @@ function recentMatchCardHtml(m, href) {
 // hidden_files/recent-matches-stories-2026-12-02.md). The Vantage entry
 // deliberately carries no savings figure: the live page says $7,000 saved
 // while the story bank and Vantage guide say $101,000 to $92,700 ($8,300),
-// and Jeff has not ruled yet.
+// and Jeff has not ruled yet. Fee lines always show the standard White Glove
+// rate for the deal type (Jeff, Dec 2, 2026), never the discounted price
+// actually charged to that client.
 const RECENT_MATCH_STORIES = {
   '911-carrera-s': {
     story: [
@@ -1689,7 +1691,7 @@ const RECENT_MATCH_STORIES = {
       ['Budget', '$150,000'],
       ['Price paid', '$137,000'],
       ['Under budget', '$13,000'],
-      ['Our fee', '$7,000'],
+      ['White Glove fee (standard rate)', '$7,000'],
       ['Total with fee', '$144,000'],
     ],
     did: [
@@ -1708,7 +1710,7 @@ const RECENT_MATCH_STORIES = {
       ['CPO certification, listed', '$11,000'],
       ['CPO certification, secured at', '$5,500'],
       ['Saved on certification', '$5,500'],
-      ['Our fee', '$1,500'],
+      ['White Glove fee (standard rate)', '$7,000'],
     ],
     did: [
       'Search through dealer relationships',
@@ -1728,7 +1730,7 @@ const RECENT_MATCH_STORIES = {
       ['Doc fee', '$225'],
       ['All-in', '$53,991'],
       ['Saved vs listing', '$1,225'],
-      ['Our fee', '$550'],
+      ['White Glove fee (standard rate)', '$550'],
     ],
     did: [
       'Compared three cars side by side',
@@ -1744,6 +1746,7 @@ const RECENT_MATCH_STORIES = {
     numbers: [
       ['Car value', 'about $250,000'],
       ['Negotiated saving', '$8,000'],
+      ['White Glove fee (standard rate)', '$7,000'],
     ],
     did: [
       'Talked the client out of the wrong car first',
@@ -1760,6 +1763,7 @@ const RECENT_MATCH_STORIES = {
     ],
     numbers: [
       ['Mileage', '16,900 miles'],
+      ['White Glove fee (standard rate)', '$5,000'],
     ],
     did: [
       'Negotiated price',
@@ -1787,6 +1791,7 @@ const RECENT_MATCH_STORIES = {
     numbers: [
       ['Car value', 'about $35,000'],
       ['Negotiated saving', '$6,000'],
+      ['White Glove fee (standard rate)', '$350'],
     ],
     did: [
       'Compared the full segment before choosing',
