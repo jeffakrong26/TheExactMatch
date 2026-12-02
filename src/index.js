@@ -1667,6 +1667,143 @@ function recentMatchCardHtml(m, href) {
   return `<a class="rm-card" href="${href}">${photo}<h3>${escapeHtml(m.card_title)}</h3><div class="rm-vehicle">${escapeHtml(m.vehicle)}</div></a>`;
 }
 
+// Full stories for the Recent Matches detail pages (Dec 2, 2026).
+// Stored here, keyed by slug, because the D1 recent_matches table has no
+// story column and the dealer portal has no story field yet: the portal
+// cannot edit these, Jeff edits them through us until the D1 column +
+// portal field are wired (migration file:
+// dealer-api/migrate-recent-matches-story.sql, NOT yet applied). Copy
+// rules: no client names, no em dashes, story first, savings is one part
+// of it, never the headline. Every number here is verified; anything
+// unverified stays out of the copy (gaps list:
+// hidden_files/recent-matches-stories-2026-12-02.md). The Vantage entry
+// deliberately carries no savings figure: the live page says $7,000 saved
+// while the story bank and Vantage guide say $101,000 to $92,700 ($8,300),
+// and Jeff has not ruled yet.
+const RECENT_MATCH_STORIES = {
+  '911-carrera-s': {
+    story: [
+      'The brief was short: a 992, a manual, and the sliding roof. Beyond that it was open, a Carrera T at first, then a Carrera S once comfort entered the conversation. We spent weeks going through options, compared properly, until one car stopped the conversation. It came through a post we put up in a Porsche 911 Owners Club group: a white 2022 Carrera S with the black glass roof and red calipers, about 16,000 miles. We negotiated it inside budget and handled transport to the door.',
+    ],
+    numbers: [
+      ['Budget', '$150,000'],
+      ['Price paid', '$137,000'],
+      ['Under budget', '$13,000'],
+      ['Our fee', '$7,000'],
+      ['Total with fee', '$144,000'],
+    ],
+    did: [
+      'Found through our owners-group post',
+      'Weeks of comparison across options',
+      'Negotiated inside budget',
+      'Transport to the door',
+    ],
+  },
+  'purosangue': {
+    story: [
+      'The brief was specific: the right spec, the right miles, a car that had not been passed around. Purosangues are listed everywhere, but the good ones tend to move quietly, so this search ran through relationships as much as listings. We found the car at Ferrari of San Francisco, a 2023 in Rosso Portofino over Nero with 7,039 miles, and closed it at $479,000. The two-year CPO certification was listed at $11,000. We got it at $5,500.',
+    ],
+    numbers: [
+      ['Final price', '$479,000'],
+      ['CPO certification, listed', '$11,000'],
+      ['CPO certification, secured at', '$5,500'],
+      ['Saved on certification', '$5,500'],
+      ['Our fee', '$1,500'],
+    ],
+    did: [
+      'Search through dealer relationships',
+      'Negotiated the certification cost down',
+      'CPO warranty secured',
+      'Transport arranged',
+    ],
+  },
+  'etron-gt': {
+    story: [
+      'The brief was a 2024 e-tron GT Premium Plus, and the budget was $55,000. The cheapest car on the board was not the best deal. We compared three cars side by side: a non-CPO car in South Carolina at $48,200 that never closed, and a CPO car in Virginia whose fees stacked up to about $53,200 before shipping. The car that won was the CPO car at Sewell Audi in North Houston, Kemora Gray over black with 35,325 miles. It was listed at $54,991 and we bought it for $53,766, $53,991 all-in with the $225 doc fee.',
+    ],
+    numbers: [
+      ['Budget', '$55,000'],
+      ['Listed', '$54,991'],
+      ['Price paid', '$53,766'],
+      ['Doc fee', '$225'],
+      ['All-in', '$53,991'],
+      ['Saved vs listing', '$1,225'],
+      ['Our fee', '$550'],
+    ],
+    did: [
+      'Compared three cars side by side',
+      'Steered to CPO with the warranty included',
+      'Negotiated $1,225 off the listing',
+      'Paperwork handled to signing',
+    ],
+  },
+  'huracan580': {
+    story: [
+      'This client came to us ready to trade his 2015 Audi R8 for a Lamborghini Gallardo. After some honest conversation, we talked him out of it. The Gallardo market was inflated, and coming from an R8 it would not have been much of an upgrade. The search moved to Huracans. He found a 2019 car himself, but the price was not right and the trade bids on his R8 were coming in low. We negotiated the Huracan down and got the dealership to include a warranty. Then we found a different dealer to buy the R8 at a fairer value, and handled transport on both ends.',
+    ],
+    numbers: [
+      ['Car value', 'about $250,000'],
+      ['Negotiated saving', '$8,000'],
+    ],
+    did: [
+      'Talked the client out of the wrong car first',
+      'Negotiated the Huracan price down',
+      'Warranty included',
+      'Found a better buyer for the R8 trade',
+      'Transport on both ends, Miami to Austin',
+      'Detail and paint protection work',
+    ],
+  },
+  'amvantage': {
+    story: [
+      'For this client, the car was the easy part, a 2019 Aston Martin Vantage. The deal was the work: the price had to be right, the financing terms had to be right, and his trade had to be valued properly. All three came down to relationships. This one ran on our history with the dealership, and it showed in the terms we were able to put in front of him. He never had to speak to the dealer at all. His first conversation with them was the day he picked up the car.',
+    ],
+    numbers: [
+      ['Mileage', '16,900 miles'],
+    ],
+    did: [
+      'Negotiated price',
+      'Secured financing terms',
+      'Trade valued properly',
+      'CPO warranty secured',
+    ],
+  },
+  'corvette-grand-sport': {
+    story: [
+      'Not every deal is a fight. This one was special because nothing about it was hard: the right car, a 2017 Corvette Grand Sport, at the right price, with a simple deal. The best part happened after the paperwork. The buyer flew to Las Vegas, picked up the car, and drove it home the long way, a road trip that turned a purchase into a memory. That is the outcome we like most: the car is the excuse. The memory is the point.',
+    ],
+    numbers: [
+      ['Negotiated saving', '$4,000'],
+    ],
+    did: [
+      'Found the right car at the right price',
+      'Simple close, no back and forth',
+    ],
+  },
+  'mazdacx5': {
+    story: [
+      'Not every search starts with a dream car. This one started with a shortlist, a tight budget, and a plan to buy used. We walked through every option in the segment with them, and the search took a turn: a brand-new 2026 Mazda CX-5, just as the first ones were reaching dealership floors. Coming from Audis, they were used to a certain level of car, and the Mazda had to earn it. One constraint mattered more than the rest: one spouse is disabled, and a day spent touring dealerships would have taken a real toll. So the process came to them, a detailed video first, then the salesperson brought the car to their home for the test drive. She never had to leave the house. The deal closed with financing that worked and a trade value that respected what their old car was worth.',
+    ],
+    numbers: [
+      ['Car value', 'about $35,000'],
+      ['Negotiated saving', '$6,000'],
+    ],
+    did: [
+      'Compared the full segment before choosing',
+      'Home test drive arranged',
+      'Financing that worked',
+      'Trade valued fairly',
+    ],
+  },
+};
+
+function recentMatchStoryHtml(s) {
+  const paras = s.story.map(p => `<p>${escapeHtml(p)}</p>`).join('');
+  const rows = s.numbers.map(([label, value]) => `<div class="rmd-row"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
+  const did = s.did.map(d => `<li>${escapeHtml(d)}</li>`).join('');
+  return `<h2 class="rmd-story-heading">How it happened</h2>${paras}<h3 class="rmd-breakdown-heading">The numbers</h3><dl class="rmd-breakdown">${rows}</dl><h3 class="rmd-breakdown-heading">What we did</h3><ul class="rmd-did">${did}</ul>`;
+}
+
 // "Currently Sourcing Buyers For" (Sell My Car) — text-only by design, not a
 // card variant that happens to lack a photo: no seller-identifying info is
 // collected for this block in the first place (dealer-api's public endpoint
@@ -1934,13 +2071,23 @@ export default {
         : `<div class="rmd-photo rm-photo-placeholder"><span>Photo coming soon</span></div>`;
       const tagsHtml = m.tags.map(t => `<span class="rm-tag">${escapeHtml(t)}</span>`).join('');
       const savedHtml = `$${m.savings_amount.toLocaleString()} <span class="rm-saved-label">Saved</span>`;
-      const response = renderView(asset, view, {
+      const story = RECENT_MATCH_STORIES[matchDetailSlug];
+      const detailInjections = {
         html: { '#rmd-photo-wrap': photoHtml, '#rmd-tags': tagsHtml, '#rmd-saved': savedHtml },
         text: {
           '#rmd-heading': m.card_title,
           '#rmd-vehicle': m.vehicle,
         },
-      });
+        remove: [],
+      };
+      if (story) {
+        detailInjections.html['#rmd-story'] = recentMatchStoryHtml(story);
+      } else {
+        // No story written for this slug yet — drop the empty section
+        // rather than shipping a bare heading.
+        detailInjections.remove.push('#rmd-story-section');
+      }
+      const response = renderView(asset, view, detailInjections);
       return finalizeHtmlResponse(response);
     }
 
