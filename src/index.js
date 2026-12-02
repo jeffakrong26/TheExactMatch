@@ -706,6 +706,89 @@ const VIEWS = [
     },
   },
   {
+    path: '/guides/audi-e-tron-gt',
+    page: 'guide-audietrongt',
+    file: '/pages/guides/audi-e-tron-gt.html',
+    lastmod: '2026-12-02',
+    title: 'Audi e-tron GT Buying Guide: Every Trim & Pricing | The Exact Match',
+    description:
+      "A real buyer's guide to the Audi e-tron GT: trims, current market pricing, battery recalls, CPO and warranty, and what to check before you buy one.",
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Article',
+          headline: 'Audi e-tron GT Buying Guide: Every Trim & Pricing',
+          author: { '@type': 'Person', name: 'Jeff Akrong', url: `${ORIGIN}/about` },
+          publisher: { '@type': 'Organization', name: 'The Exact Match', url: ORIGIN },
+          datePublished: '2026-12-02',
+          dateModified: '2026-12-02',
+          mainEntityOfPage: `${ORIGIN}/guides/audi-e-tron-gt`,
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Guides', item: `${ORIGIN}/guides` },
+            { '@type': 'ListItem', position: 2, name: 'Audi e-tron GT Buying Guide', item: `${ORIGIN}/guides/audi-e-tron-gt` },
+          ],
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: [
+            {
+              '@type': 'Question',
+              name: 'Is the Audi e-tron GT a good used buy?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Yes, if you buy the right year and check the right things. A 2024 Premium Plus gives you a 522 horsepower, 800-volt fast-charging luxury coupe for about half its new price, with years of battery warranty left. The cars to avoid are the ones with open battery recalls, no battery health report, or no service history. Buy a clean 2024, or a well-checked 2022, and the value is real.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Which e-tron GT trim should I buy?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'The Premium Plus is the value pick for most buyers. The Prestige is worth the extra few thousand if you drive long distances, because the driver-assist features are the ones you use every day. The RS is the car to buy if you want the fastest Audi sedan of its era and you accept the higher insurance and running costs. The 2025 S e-tron GT is the better car, but it still costs close to new money, so it is not the value buy yet.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'What is the battery recall on the e-tron GT?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'The main one is Audi campaigns 931A and 931B (NHTSA recall 24V726), covering 2022 to 2024 e-tron GT and RS e-tron GT cars. Certain high-voltage battery modules can short-circuit, which can cause a fire. Audi fixes it free with diagnostic software and module replacement where needed. Until the work is done, owners are told to charge to 80 percent maximum. Always check recall status by VIN before you buy.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'How far does a used e-tron GT really go on a charge?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Plan on about 210 miles in normal daily use from a pre-facelift car, less in winter, more in mild weather on the highway. The EPA figure is 238 miles for the base car and 232 for the RS, and independent testing has beaten those numbers. The 2025 facelift cars do about 300 miles (S) and 278 miles (RS performance) on the EPA cycle, with real-world range to match.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Is the e-tron GT better than the Porsche Taycan?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'It is the same car underneath, on the same J1 platform with the same 800-volt charging and the same two-speed rear transmission. The Taycan is sharper to drive and has the Porsche badge. The e-tron GT is softer, more comfortable, and cheaper, both new and used, by $10,000 or more for a comparable car. If you want the badge and the sharpest drive, buy the Taycan. If you want the same hardware for less money, buy the Audi.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Should I buy Certified pre-owned or private party?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Certified pre-owned is the safer buy on this car, and the premium of roughly $3,500 is worth it. CPO adds a year or 20,000 miles of coverage after the factory warranty ends, with a $0 deductible and a 125-point inspection, and it means Audi has confirmed the recalls are closed. If the car you want is at a non-Audi dealer, any Audi dealer can sell you Audi Pure Protection while the factory warranty is still active. A private-party car can be a better price, but only if you get the battery health report and the recall check done before you agree on a price.',
+              },
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     path: '/resources',
     page: 'resources',
     file: '/pages/resources.html',
@@ -722,6 +805,7 @@ const VIEWS = [
       hasPart: [
         { '@type': 'CreativeWork', name: 'Aston Martin Vantage V8 Buying Guide', url: `${ORIGIN}/guides/aston-martin-vantage-v8` },
         { '@type': 'CreativeWork', name: 'Audi R8 Buying Guide', url: `${ORIGIN}/guides/audi-r8` },
+        { '@type': 'CreativeWork', name: 'Audi e-tron GT Buying Guide', url: `${ORIGIN}/guides/audi-e-tron-gt` },
         { '@type': 'CreativeWork', name: 'How to Negotiate Car Price', url: `${ORIGIN}/advice/how-to-negotiate-car-price` },
         { '@type': 'CreativeWork', name: 'Buying a Car Out of State', url: `${ORIGIN}/advice/buying-a-car-out-of-state` },
         { '@type': 'CreativeWork', name: 'How to Sell a Financed Car', url: `${ORIGIN}/advice/how-to-sell-a-financed-car` },
@@ -1471,6 +1555,7 @@ const REDIRECTS = new Map([
   ['/weekly-finds/issue1', '/weekly-finds/issue-1'],
   ['/recentmatches', '/recent-matches'],
   ['/guides/audir8', '/guides/audi-r8'],
+  ['/guides/audietrongt', '/guides/audi-e-tron-gt'],
   ['/advice/howtonegotiatecarprice', '/advice/how-to-negotiate-car-price'],
   ['/sanantonio', '/san-antonio'],
   ['/elpaso', '/el-paso'],
