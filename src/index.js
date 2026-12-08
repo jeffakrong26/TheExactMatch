@@ -323,6 +323,12 @@ const SITEWIDE_SCHEMA = {
   ],
 };
 
+// Google Analytics 4 — Measurement ID from the GA4 property Jeff created
+// Dec 8, 2026. Injected into <head> on every page renderView serves, so
+// acquisition (how visitors find us) is tracked sitewide.
+const GA4_MEASUREMENT_ID = 'G-DVX0YLVMMG';
+const GA4_SNIPPET = `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA4_MEASUREMENT_ID}');</script>`;
+
 // The single place a public route is defined. Both the HTML rewriting and
 // sitemap.xml are generated from this list. `file` is the real per-URL
 // document under pages/ that this route serves — replaces the old
@@ -1867,6 +1873,7 @@ function renderView(assetResponse, view, injections = {}) {
             const json = JSON.stringify(view.jsonLd).replace(/<\//g, '<\\/');
             el.append(`<script type="application/ld+json">${json}</script>`, { html: true });
           }
+          el.append(GA4_SNIPPET, { html: true });
         },
       })
       // Shared chrome — see the constants above for why these are
