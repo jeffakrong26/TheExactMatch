@@ -2801,6 +2801,7 @@ function renderAdminFindLeadCard(lead) {
       <div class="item-card-meta" style="margin:.4rem 0 0">
         ${(lead.budget_min || lead.budget_max) ? `<span class="meta-pill">$${lead.budget_min || '0'} – $${lead.budget_max || '?'}</span>` : ''}
         ${lead.timeline ? `<span class="meta-pill">${escapeHtmlJs(lead.timeline)}</span>` : ''}
+        ${lead.heard_about ? `<span class="meta-pill">Heard via ${escapeHtmlJs(lead.heard_about)}</span>` : ''}
         ${lead.max_mileage ? `<span class="meta-pill">Max ${Number(lead.max_mileage).toLocaleString()} mi</span>` : ''}
         <span class="meta-pill" style="opacity:.6">${formatDate(lead.created_at)}</span>
         ${lead.report_code ? `<a href="https://theexactmatch.com/reports/${lead.report_code}" target="_blank" rel="noopener" style="font-size:.72rem;color:var(--gold);font-weight:600;text-decoration:none">View Report →</a>` : ''}
@@ -4906,6 +4907,9 @@ function buyerIntakeHtml(lead) {
   if (lead.specific_needs) rows.push(['Specific Needs', lead.specific_needs]);
   if (lead.considering) rows.push(['Other Makes/Models Also Open To', lead.considering]);
   if (lead.anything_else) rows.push(['Anything Else', lead.anything_else]);
+  if (lead.heard_about) rows.push(['How They Heard About Us', lead.heard_about]);
+  const utmParts = [lead.utm_source, lead.utm_medium, lead.utm_campaign].filter(Boolean);
+  if (utmParts.length) rows.push(['UTM Source / Medium / Campaign', utmParts.join(' / ')]);
 
   if (!rows.length) return '<div style="font-size:.8rem;color:var(--gray)">No search-form details on file for this buyer.</div>';
   return `<div class="intake-grid">${rows.map(([label, val]) => `

@@ -242,6 +242,9 @@
               <label class="sf-field"><span>Phone</span><input name="c.phone" type="tel" placeholder="(555) 000-0000" autocomplete="tel"/></label>
               <label class="sf-field"><span>ZIP code</span><input name="c.zip" placeholder="78701" maxlength="10" inputmode="numeric" autocomplete="postal-code"/></label>
             </div>
+            <label class="sf-field"><span>How did you hear about us? (optional)</span>
+              <select name="c.heard"><option value="">Select…</option><option>Google search</option><option>Instagram</option><option>Facebook</option><option>YouTube</option><option>TikTok</option><option>Friend or family</option><option>Dealer</option><option>Other</option></select>
+            </label>
             <div class="sf-field"><span>Preferred contact method</span></div>
             <div class="sf-choice" data-name="c.contact">
               <button value="Text">Text</button>
@@ -433,9 +436,16 @@
     return bits.filter(Boolean).join(', ');
   }
 
+  // Attribution: the optional "How did you hear about us?" answer plus any
+  // UTM tags on the page URL, saved with the lead.
+  const utmParams = new URLSearchParams(window.location.search);
   function payload(d) {
     const base = {
       first_name: d.c.fname, last_name: d.c.lname, email: d.c.email, phone: d.c.phone, zip: d.c.zip,
+      heard_about: d.c.heard || '',
+      utm_source: utmParams.get('utm_source') || '',
+      utm_medium: utmParams.get('utm_medium') || '',
+      utm_campaign: utmParams.get('utm_campaign') || '',
     };
     if (path === 'know') {
       const financed = d.k.pay === 'Financing' || d.k.pay === 'Leasing';
@@ -484,7 +494,7 @@
 
   function contactRows(d) {
     return { step: 'contact', title: 'Send it to', rows: [
-      ['Name', [d.c.fname, d.c.lname].filter(Boolean).join(' ')], ['Email', d.c.email], ['Phone', d.c.phone], ['ZIP code', d.c.zip], ['Contact by', d.c.contact],
+      ['Name', [d.c.fname, d.c.lname].filter(Boolean).join(' ')], ['Email', d.c.email], ['Phone', d.c.phone], ['ZIP code', d.c.zip], ['Contact by', d.c.contact], ['Heard about us', d.c.heard],
     ] };
   }
   function summary(d) {
@@ -547,7 +557,11 @@
     onExit() { formEl.hidden = true; startEl.hidden = false; },
     async onSubmit(d) {
       // Same helper, endpoint and success/error elements as before.
-      await submitToApi(formEl.querySelector('[data-sf-submit]'), '/public/find-car-lead', 'find-form-wrap', 'find-success', 'find-error', payload(d));
+      await submitToApi(formEl.querySelector('[data-sf-submit]'), '/public/find-car-lead', 'find-form-wrap', 'find-success', 'find-error', payload(d), () => {
+        // GA4 conversion: a submitted Find My Car request, with the
+        // session source/medium attached by GA4 automatically.
+        if (typeof gtag === 'function') gtag('event', 'form_submit', { form_id: 'find_my_car', form_name: 'find_my_car' });
+      });
     },
   });
 

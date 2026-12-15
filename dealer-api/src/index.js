@@ -1139,7 +1139,7 @@ let findCarColorColumnsReady = null;
 function ensureFindCarColorColumns(env) {
   if (!findCarColorColumnsReady) {
     findCarColorColumnsReady = (async () => {
-      for (const col of ['exterior_color_pref', 'interior_color_pref']) {
+      for (const col of ['exterior_color_pref', 'interior_color_pref', 'heard_about', 'utm_source', 'utm_medium', 'utm_campaign']) {
         try {
           await env.DB.prepare(`ALTER TABLE find_car_leads ADD COLUMN ${col} TEXT`).run();
         } catch (err) {
@@ -1184,6 +1184,11 @@ async function submitFindCarLead(request, env, params, dealer, token, ctx) {
   // Optional, and only the dropdown's own values; anything else is "no preference".
   const exteriorColorPref = cleanColorPref(body.exterior_color_pref, 'exterior');
   const interiorColorPref = cleanColorPref(body.interior_color_pref, 'interior');
+  // Attribution: only the dropdown's own values count; UTM tags are
+  // trimmed and capped so a crafted URL cannot stuff the lead record.
+  const HEARD_ABOUT_OPTIONS = ['Google search', 'Instagram', 'Facebook', 'YouTube', 'TikTok', 'Friend or family', 'Dealer', 'Other'];
+  const heardAbout = HEARD_ABOUT_OPTIONS.includes(String(body.heard_about || '').trim()) ? String(body.heard_about).trim() : '';
+  const utm = (v) => String(v || '').trim().slice(0, 200);
   await ensureFindCarColorColumns(env);
 
   const result = await env.DB.prepare(`
@@ -1193,8 +1198,8 @@ async function submitFindCarLead(request, env, params, dealer, token, ctx) {
       priorities, current_vehicle, current_like, current_change,
       trade_in, specific_needs, considering, anything_else,
       preferred_make, preferred_model, year_min, year_max, undecided, preferred_contact_method,
-      exterior_color_pref, interior_color_pref
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      exterior_color_pref, interior_color_pref, heard_about, utm_source, utm_medium, utm_campaign
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
     first_name, last_name, email, phone,
     (body.zip || '').trim(), body.vehicle_type || '', body.size_preference || '', body.condition || '',
@@ -1205,7 +1210,7 @@ async function submitFindCarLead(request, env, params, dealer, token, ctx) {
     (body.current_vehicle || '').trim(), (body.current_like || '').trim(), (body.current_change || '').trim(),
     body.trade_in || '', (body.specific_needs || '').trim(), (undecided ? '' : (body.considering || '')).trim(), (body.anything_else || '').trim(),
     preferred_make, preferred_model, year_min, year_max, undecided ? 1 : 0, (body.preferred_contact_method || '').trim(),
-    exteriorColorPref, interiorColorPref
+    exteriorColorPref, interiorColorPref, heardAbout, utm(body.utm_source), utm(body.utm_medium), utm(body.utm_campaign)
   ).run();
 
   const leadId = result.meta.last_row_id;

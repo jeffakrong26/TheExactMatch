@@ -159,7 +159,11 @@ CREATE TABLE find_car_leads (
   undecided INTEGER NOT NULL DEFAULT 0,
   source TEXT NOT NULL DEFAULT 'customer_form',
   exterior_color_pref TEXT,
-  interior_color_pref TEXT
+  interior_color_pref TEXT,
+  heard_about TEXT,
+  utm_source TEXT,
+  utm_medium TEXT,
+  utm_campaign TEXT
 );
 
 CREATE TABLE contact_messages (
