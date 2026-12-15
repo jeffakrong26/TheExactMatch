@@ -3481,11 +3481,14 @@ async function toggleReportDetail(code, id) {
           ` : ''}
           <div class="photo-upload-wrap" data-position="${v.position}" style="margin-bottom:1rem">
             ${v.photo_url
-              ? `<img src="${v.photo_url}" style="width:100%;max-width:280px;border-radius:3px;display:block"/>`
-              : `<div style="font-size:.8rem;color:var(--gray);margin-bottom:.5rem">No photo found for this vehicle.</div>
-                 <input type="file" accept="image/*" class="photo-file-input" style="font-size:.8rem"/>
-                 <button type="button" class="btn-primary btn-sm" style="margin-left:.5rem" onclick="uploadReportVehiclePhoto('${code}', this)">Upload Photo</button>`
+              ? `<img class="rv-photo" src="${v.photo_url}" style="width:100%;max-width:280px;border-radius:3px;display:block"/>`
+              : `<div class="rv-no-photo" style="font-size:.8rem;color:var(--gray);margin-bottom:.5rem">No photo found for this vehicle.</div>`
             }
+            <div style="margin-top:.5rem">
+              <input type="file" accept="image/*" class="photo-file-input" style="font-size:.8rem"/>
+              <button type="button" class="btn-primary btn-sm" style="margin-left:.5rem" onclick="uploadReportVehiclePhoto('${code}', this)">${v.photo_url ? 'Replace Photo' : 'Upload Photo'}</button>
+              <span class="photo-upload-msg" style="font-size:.75rem;margin-left:.5rem"></span>
+            </div>
           </div>
           <div class="dp-form-row">
             <div class="dp-form-group"><label>Year</label><input type="number" value="${v.year ?? ''}" data-field="year"/></div>
@@ -3543,9 +3546,14 @@ async function toggleReportDetail(code, id) {
               </div>
             </div>
           </details>
-          <div style="font-size:.7rem;color:var(--gray);margin-top:.5rem">
+          <div class="rv-source-line" style="font-size:.7rem;color:var(--gray);margin-top:.5rem">
             Source: ${v.source || '—'} · Listing: ${v.verified || '—'}${v.interested ? ' · <strong style="color:var(--green)">✓ Client interested</strong>' : ''}
           </div>
+          ${v.verified !== 'admin_confirmed' ? `
+          <div style="margin-top:.5rem">
+            <button type="button" class="btn-primary btn-sm" style="background:var(--green)" onclick="markVehicleVerified('${code}', ${v.position}, this)">Mark verified</button>
+            <span class="mark-verified-msg" style="font-size:.75rem;margin-left:.5rem"></span>
+          </div>` : ''}
           <div class="wg-fee-edit" style="margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border)">
             <div style="font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gray);margin-bottom:.5rem">
               White Glove${v.white_glove_requested ? ' — <strong style="color:var(--gold);text-transform:none;letter-spacing:normal">requested</strong>' : ''}
@@ -3745,12 +3753,14 @@ async function uploadReportVehiclePhoto(code, btn) {
   const wrap = btn.closest('.photo-upload-wrap');
   const position = wrap.dataset.position;
   const input = wrap.querySelector('.photo-file-input');
+  const msg = wrap.querySelector('.photo-upload-msg');
   if (!input.files.length) { alert('Choose a photo file first.'); return; }
 
   const formData = new FormData();
   formData.append('photo', input.files[0]);
 
   btn.disabled = true; btn.textContent = 'Uploading…';
+  if (msg) msg.textContent = '';
   try {
     const res = await fetch(`${API}/admin/reports/${code}/vehicles/${position}/photo`, {
       method: 'POST',
@@ -3759,14 +3769,49 @@ async function uploadReportVehiclePhoto(code, btn) {
     });
     if (res.ok) {
       const data = await res.json();
-      wrap.innerHTML = `<img src="${data.photo_url}" style="width:100%;max-width:280px;border-radius:3px;display:block"/>`;
+      // Cache-bust: the photo URL is keyed by report/position, so a replaced
+      // photo keeps the same URL and the browser would show the old image.
+      const freshUrl = `${data.photo_url}?v=${Date.now()}`;
+      let img = wrap.querySelector('.rv-photo');
+      if (!img) {
+        wrap.querySelector('.rv-no-photo')?.remove();
+        img = document.createElement('img');
+        img.className = 'rv-photo';
+        img.style.cssText = 'width:100%;max-width:280px;border-radius:3px;display:block';
+        wrap.prepend(img);
+      }
+      img.src = freshUrl;
+      input.value = '';
+      btn.disabled = false; btn.textContent = 'Replace Photo';
+      if (msg) { msg.textContent = '✓ Photo saved.'; msg.style.color = 'var(--green)'; }
     } else {
-      btn.disabled = false; btn.textContent = 'Upload Photo';
+      btn.disabled = false; btn.textContent = wrap.querySelector('.rv-photo') ? 'Replace Photo' : 'Upload Photo';
       alert('Upload failed.');
     }
   } catch (e) {
-    btn.disabled = false; btn.textContent = 'Upload Photo';
+    btn.disabled = false; btn.textContent = wrap.querySelector('.rv-photo') ? 'Replace Photo' : 'Upload Photo';
     alert('Upload failed.');
+  }
+}
+
+async function markVehicleVerified(code, position, btn) {
+  const block = btn.closest('.rv-edit');
+  const msg = block ? block.querySelector('.mark-verified-msg') : null;
+  btn.disabled = true; btn.textContent = 'Marking verified…';
+  const { res } = await apiFetch(`/admin/reports/${code}/vehicles/${position}`, { method: 'PATCH', body: JSON.stringify({ source: 'admin_manual', verified: 'admin_confirmed' }) })
+    .catch(() => ({ res: { ok: false } }));
+  if (res.ok) {
+    const line = block ? block.querySelector('.rv-source-line') : null;
+    if (line) {
+      const interested = line.innerHTML.includes('Client interested')
+        ? ' · <strong style="color:var(--green)">✓ Client interested</strong>' : '';
+      line.innerHTML = `Source: admin_manual · Listing: admin_confirmed${interested}`;
+    }
+    btn.remove();
+    if (msg) { msg.textContent = '✓ Verified.'; msg.style.color = 'var(--green)'; }
+  } else {
+    btn.disabled = false; btn.textContent = 'Mark verified';
+    if (msg) { msg.textContent = 'Failed to mark verified.'; msg.style.color = 'var(--red)'; }
   }
 }
 
@@ -3794,7 +3839,12 @@ async function markVehicleReady(code, position, btn) {
   btn.disabled = true; btn.textContent = 'Marking ready…';
   const { res } = await apiFetch(`/admin/reports/${code}/vehicles/${position}`, { method: 'PATCH', body: JSON.stringify({ source: 'admin_manual', verified: 'admin_confirmed' }) })
     .catch(() => ({ res: { ok: false } }));
-  if (res.ok) { toggleReportDetail(code); toggleReportDetail(code); }
+  if (res.ok) {
+    // Clear the loaded flag or toggleReportDetail reopens the stale render.
+    const detail = document.getElementById(`report-detail-${code}`);
+    if (detail) detail.dataset.loaded = '';
+    toggleReportDetail(code); toggleReportDetail(code);
+  }
   else { btn.disabled = false; btn.textContent = 'Mark as Ready'; }
 }
 
