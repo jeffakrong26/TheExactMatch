@@ -2012,6 +2012,16 @@ export default {
       return Response.redirect(`${url.origin}${pathname}${url.search}`, 301);
     }
 
+    // The lead form endpoints live on the dealer-api worker; Google crawled
+    // these paths on the apex with GET and Search Console flagged 404s.
+    // Send GET visitors to the form pages. POST behavior is unchanged.
+    if (request.method === 'GET' && pathname === '/public/find-car-lead') {
+      return Response.redirect(`${url.origin}/find-my-car${url.search}`, 301);
+    }
+    if (request.method === 'GET' && pathname === '/public/sell-car-lead') {
+      return Response.redirect(`${url.origin}/sell-my-car${url.search}`, 301);
+    }
+
     const redirectTo = REDIRECTS.get(pathname);
     if (redirectTo) {
       return Response.redirect(`${url.origin}${redirectTo}${url.search}`, 301);
