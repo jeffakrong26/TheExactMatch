@@ -122,7 +122,7 @@ const NAV_STANDALONE = [
 ];
 const NAV_PHONE = { href: 'tel:5126509328', label: '(512) 650-9328' };
 const NAV_DEALERS = { page: 'dealers', href: '/dealers', label: 'For Dealers' };
-const NAV_LOGIN = { href: '/Dealerportal.html', label: 'Login' };
+const NAV_LOGIN = { href: 'https://crm.theexactmatch.com', label: 'Login' };
 
 const featuredLinks = (group) => (group.featured ? [].concat(group.featured) : []);
 
