@@ -1228,6 +1228,14 @@ async function submitFindCarLead(request, env, params, dealer, token, ctx) {
     }
 
     ctx.waitUntil(sendClientConfirmationEmail(env, { first_name, email }).catch(err => console.error('confirmation email failed', leadId, err)));
+    ctx.waitUntil(sendAdminLeadAlert(env,
+      `New Find My Car lead: ${first_name} ${last_name}`,
+      brandedEmailHtml(`<p><strong>${escapeHtml(first_name)} ${escapeHtml(last_name)}</strong> just submitted Find My Car (lead ${leadId}).</p>
+      <p>Email: ${escapeHtml(email)}<br/>Phone: ${escapeHtml(phone || 'not given')}<br/>
+      Looking for: ${escapeHtml([body.size_preference, body.vehicle_type, preferred_make, preferred_model].filter(Boolean).join(' ') || 'help me decide')}<br/>
+      Budget: $${escapeHtml(String(body.budget_min || '?'))} to $${escapeHtml(String(body.budget_max || '?'))} · Timeline: ${escapeHtml(body.timeline || 'not given')}${undecided ? '<br/><strong>Help-me-decide path: manual consult, report shell will be empty until sourced.</strong>' : ''}</p>
+      <p><a href="https://crm.theexactmatch.com">Open CRM</a> · <a href="https://theexactmatch.com/Dealerportal.html">Open portal</a></p>`))
+      .catch(err => console.error('admin lead alert failed', leadId, err)));
     // The report pipeline (Claude + Auto.dev, multiple round trips) can run
     // long enough to hit the hard 30s ctx.waitUntil() ceiling for HTTP-triggered
     // Workers, which silently kills the job with no trace. Queue consumers get
@@ -1317,10 +1325,28 @@ async function sendBrevoEmail(env, { to, subject, html }) {
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       console.error('Brevo email rejected', res.status, body);
+      await env.DB.prepare(`INSERT INTO admin_audit_log (event, detail) VALUES ('brevo_email_failed', ?)`)
+        .bind(`to=${to} subject=${subject} status=${res.status} ${body.slice(0, 300)}`).run().catch(() => {});
+      return { ok: false, status: res.status, error: body.slice(0, 300) };
     }
+    return { ok: true };
   } catch (err) {
     console.error('Brevo email failed', err);
+    await env.DB.prepare(`INSERT INTO admin_audit_log (event, detail) VALUES ('brevo_email_failed', ?)`)
+      .bind(`to=${to} subject=${subject} error=${String(err && err.message || err).slice(0, 300)}`).run().catch(() => {});
+    return { ok: false, error: String(err && err.message || err) };
   }
+}
+
+// Admin lead alerts: retry once, failure is audit-logged by sendBrevoEmail
+// and the CRM lead sync re-alerts hourly until Brevo accepts. A lead must
+// never depend on a single fire-and-forget email again (Dec 29, 2026).
+async function sendAdminLeadAlert(env, subjectOrOpts, htmlArg) {
+  const subject = typeof subjectOrOpts === 'object' ? subjectOrOpts.subject : subjectOrOpts;
+  const html = typeof subjectOrOpts === 'object' ? subjectOrOpts.html : htmlArg;
+  let res = await sendBrevoEmail(env, { to: 'theexactmatch@gmail.com', subject, html });
+  if (!res.ok) res = await sendBrevoEmail(env, { to: 'theexactmatch@gmail.com', subject, html });
+  return res;
 }
 
 async function sendBrevoTemplateEmail(env, { to, templateId, params }) {
@@ -2930,8 +2956,7 @@ async function createManualConsultReport(env, lead) {
     ).bind(reportId, position).run();
   }
 
-  await sendBrevoEmail(env, {
-    to: 'theexactmatch@gmail.com',
+  await sendAdminLeadAlert(env, {
     subject: `📞 Needs a personal consult — ${lead.first_name} ${lead.last_name}`,
     html: brandedEmailHtml(`
       <p style="color:#0C1C33;border:1px solid rgba(192,154,91,.5);background:rgba(192,154,91,.1);border-radius:2px;padding:.75rem 1rem">
@@ -3084,8 +3109,7 @@ async function generateReportForLead(env, leadId) {
     ).run();
   }
 
-  await sendBrevoEmail(env, {
-    to: 'theexactmatch@gmail.com',
+  await sendAdminLeadAlert(env, {
     subject: flaggedForReview
       ? `⚠ Manual review needed — mileage cap (${lead.first_name} ${lead.last_name})`
       : 'New report ready for review',
@@ -4429,6 +4453,12 @@ async function submitSellCarLead(request, env, params, dealer, token, ctx) {
     }
 
     const currentVehicle = [year, make, model, trim].filter(Boolean).join(' ') || null;
+    ctx.waitUntil(sendAdminLeadAlert(env,
+      `New Sell My Car lead: ${first_name} ${last_name}`,
+      brandedEmailHtml(`<p><strong>${escapeHtml(first_name)} ${escapeHtml(last_name)}</strong> wants to sell a ${escapeHtml(currentVehicle || 'vehicle')} (lead ${leadId}).</p>
+      <p>Email: ${escapeHtml(email)}<br/>Phone: ${escapeHtml(phone || 'not given')}</p>
+      <p><a href="https://crm.theexactmatch.com">Open CRM</a> · <a href="https://theexactmatch.com/Dealerportal.html">Open portal</a></p>`))
+      .catch(err => console.error('admin sell lead alert failed', leadId, err)));
     ctx.waitUntil(notifyCrm(env, '/api/hooks/lead-created', {
       funnel_type: 'sell_my_car', source_lead_id: leadId,
       first_name, last_name, email, phone,
@@ -4525,7 +4555,7 @@ async function publicSourcingBuyers(request, env) {
   return json({ vehicles: results });
 }
 
-async function submitContactMessage(request, env) {
+async function submitContactMessage(request, env, params, dealer, token, ctx) {
   const body       = await request.json().catch(() => ({}));
   const first_name = (body.first_name || '').trim();
   const last_name  = (body.last_name || '').trim();
@@ -4543,8 +4573,10 @@ async function submitContactMessage(request, env) {
 
   // Notify the admin inbox the moment a message lands — contact messages
   // used to sit silently in D1 until someone opened the portal.
-  await sendBrevoEmail(env, {
-    to: 'theexactmatch@gmail.com',
+  if (ctx) ctx.waitUntil(notifyCrm(env, '/api/hooks/lead-created', {
+    funnel_type: 'contact', first_name, last_name, email, phone,
+  }).catch(err => console.error('CRM contact hook failed', err)));
+  await sendAdminLeadAlert(env, {
     subject: `New website message from ${first_name} ${last_name}`,
     html: brandedEmailHtml(`
       <p><strong>From:</strong> ${escapeHtml(first_name)} ${escapeHtml(last_name)} &lt;${escapeHtml(email)}&gt;</p>
@@ -4559,11 +4591,13 @@ async function submitContactMessage(request, env) {
   return json({ success: true });
 }
 
-async function submitReferral(request, env) {
+async function submitReferral(request, env, params, dealer, token, ctx) {
   const body = await request.json().catch(() => ({}));
 
-  // Honeypot: a real submitter never fills this hidden field.
-  if (body.company_website) return json({ success: true });
+  // Honeypot: browser autofill can fill this hidden field for real people,
+  // and silently discarding lost a real referral (Dec 29, 2026). Never
+  // discard: save it flagged for review and alert like any other lead.
+  const honeypotFilled = !!String(body.company_website || '').trim();
 
   const first_name = (body.first_name || '').trim();
   const last_name  = (body.last_name || '').trim();
@@ -4574,12 +4608,12 @@ async function submitReferral(request, env) {
 
   const toIntOrNull = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
 
-  await env.DB.prepare(`
+  const referralResult = await env.DB.prepare(`
     INSERT INTO referral_leads (
       first_name, last_name, email, phone, zip, referred_by,
       preferred_make, preferred_model, year_min, year_max, budget_min, budget_max,
-      timeline, anything_else
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      timeline, anything_else, status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
     first_name, last_name, email,
     (body.phone || '').trim(), (body.zip || '').trim(), (body.referred_by || '').trim(),
@@ -4587,9 +4621,25 @@ async function submitReferral(request, env) {
     toIntOrNull(body.year_min), toIntOrNull(body.year_max),
     toIntOrNull(body.budget_min), toIntOrNull(body.budget_max),
     body.timeline || '', (body.anything_else || '').trim(),
+    honeypotFilled ? 'honeypot_review' : 'new',
   ).run();
+  const referralId = referralResult.meta.last_row_id;
 
-  return json({ success: true });
+  const alert = sendAdminLeadAlert(env,
+    `New referral lead: ${first_name} ${last_name}${honeypotFilled ? ' (honeypot filled, review)' : ''}`,
+    brandedEmailHtml(`<p><strong>${escapeHtml(first_name)} ${escapeHtml(last_name)}</strong> was referred${body.referred_by ? ' by ' + escapeHtml(body.referred_by) : ''} (referral ${referralId}).</p>
+    <p>Email: ${escapeHtml(email)}<br/>Phone: ${escapeHtml((body.phone || '').trim() || 'not given')}<br/>
+    Looking for: ${escapeHtml([body.preferred_make, body.preferred_model].filter(Boolean).join(' ') || 'not specified')}<br/>
+    Budget: $${escapeHtml(String(body.budget_min || '?'))} to $${escapeHtml(String(body.budget_max || '?'))} · Timeline: ${escapeHtml(body.timeline || 'not given')}</p>
+    ${honeypotFilled ? '<p><strong>Honeypot field was filled. Saved anyway, verify this is a real person before outreach.</strong></p>' : ''}
+    <p><a href="https://crm.theexactmatch.com">Open CRM</a> · <a href="https://theexactmatch.com/Dealerportal.html">Open portal</a></p>`));
+  const hook = notifyCrm(env, '/api/hooks/lead-created', {
+    funnel_type: 'referral', source_lead_id: referralId, first_name, last_name, email,
+    phone: (body.phone || '').trim(),
+  }).catch(err => console.error('CRM referral hook failed', referralId, err));
+  if (ctx) { ctx.waitUntil(alert); ctx.waitUntil(hook); } else { await alert; await hook; }
+
+  return json({ success: true, id: referralId });
 }
 
 async function adminDealers(request, env) {
@@ -10007,7 +10057,7 @@ async function publicSubmitDealReview(request, env, params, dealer, token, ctx) 
   await ensureDealReviewTables(env);
   const body = await request.json().catch(() => null);
   if (!body) return json({ error: 'Invalid request.' }, 400);
-  if (body.company) return json({ success: true }); // honeypot
+  const honeypotFilled = !!String(body.company || '').trim(); // autofill can fill this for real people: save flagged, never discard
 
   const name = String(body.name || '').trim().slice(0, 120);
   const email = String(body.email || '').trim().toLowerCase();
@@ -10044,7 +10094,7 @@ async function publicSubmitDealReview(request, env, params, dealer, token, ctx) 
   // sit silently at the bottom of the portal until someone scrolled to them.
   await sendBrevoEmail(env, {
     to: 'theexactmatch@gmail.com',
-    subject: `New Deal Review from ${name} - ${vehicleLabel(deal.car)}`,
+    subject: `New Deal Review from ${name} - ${vehicleLabel(deal.car)}${honeypotFilled ? ' (honeypot filled, review)' : ''}`,
     html: brandedEmailHtml(`
       <p><strong>From:</strong> ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt; - ${escapeHtml(phone)} - ${escapeHtml(state)}</p>
       <p><strong>Source:</strong> ${source === 'photo' ? "Buyer's order photo" : 'Manual form'}</p>
